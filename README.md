@@ -1,5 +1,8 @@
 # Kronos Pro for Windows (v3.1.0)
 
+
+> **Looking for Linux (KDE Plasma 6)?** Grab the native `.plasmoid` widget from **[Kronos Pro for KDE Plasma 6](https://github.com/Swasti-O/kronos-pro)**!
+
 Standalone Windows 10/11 orbital chronograph clock, Pomodoro timer, and live hardware telemetry desktop widget built with **Tauri v2**, **Rust (`sysinfo`)**, and **HTML5 Canvas**.
 
 ## Features

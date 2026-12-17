@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Kronos Pro</title>
+<style>
+  * { box-sizing: border-box; user-select: none; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: transparent; font-family: "Segoe UI", system-ui, sans-serif; }
+  #stage { position: relative; width: 100vw; height: 100vh; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #dateCol { position: absolute; display: flex; flex-direction: column; gap: 3px; }
+  #heroText { font-weight: 900; line-height: 0.92; letter-spacing: -1px; text-shadow: 0 2px 10px rgba(0,0,0,0.45); }
+  #monthText { font-weight: 600; letter-spacing: 2px; opacity: 0.85; text-shadow: 0 1px 6px rgba(0,0,0,0.5); }
+  #dayText { font-weight: 700; letter-spacing: 1px; text-shadow: 0 1px 6px rgba(0,0,0,0.5); }
+  #ampmText { font-weight: 600; letter-spacing: 2.5px; opacity: 0.8; text-shadow: 0 1px 6px rgba(0,0,0,0.5); }
+  .drag-handle { position: absolute; display: none; cursor: move; z-index: 50; }
+  .drag-handle.active { display: block; }
+  .drag-pill { position: absolute; background: #11161d; font-size: 10px; font-weight: 800; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+  #donePill { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 90; display: none; background: #11161d; color: #1ae6a8; border: 1.5px solid #1ae6a8; padding: 5px 14px; border-radius: 999px; font-size: 11px; font-weight: 800; cursor: pointer; }
+  #donePill.active { display: block; }
+  #ctrlBar { position: absolute; bottom: 10px; right: 10px; z-index: 80; display: flex; gap: 6px; opacity: 0.25; transition: opacity 0.2s; }
+  #stage:hover #ctrlBar { opacity: 0.95; }
+  .mini-btn { background: rgba(17,22,29,0.88); color: #e2e8f0; border: 1px solid rgba(255,255,255,0.2); border-radius: 999px; padding: 4px 10px; font-size: 11px; font-weight: 700; cursor: pointer; }
+  .mini-btn:hover { border-color: #1ae6a8; color: #1ae6a8; }
+  #tooltip { position: absolute; z-index: 85; display: none; background: rgba(14,18,24,0.94); border: 1.5px solid #fff; border-radius: 999px; padding: 4px 12px; font-size: 11px; font-weight: 800; pointer-events: none; white-space: nowrap; }
+  #settingsDrawer { position: absolute; top: 14px; right: 14px; width: 270px; max-height: calc(100vh - 28px); overflow-y: auto; background: rgba(15,20,28,0.96); color: #f1f5f9; border: 1px solid rgba(255,255,255,0.18); border-radius: 14px; padding: 14px; z-index: 100; display: none; font-size: 12px; }
+  #settingsDrawer.open { display: block; }
+  #settingsDrawer h3 { font-size: 13px; margin-bottom: 10px; color: #38bdf8; display: flex; justify-content: space-between; align-items: center; }
+  .row { display: flex; flex-direction: column; margin-bottom: 7px; gap: 2px; }
+  .row label { display: flex; justify-content: space-between; color: #cbd5e1; font-size: 11px; }
+  .row input[type=range] { width: 100%; accent-color: #38bdf8; }
+  .row select { background: #1e293b; color: #fff; border: 1px solid #334155; border-radius: 6px; padding: 4px; }
+  .chk { display: flex; align-items: center; gap: 7px; margin-bottom: 6px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="dialCanvas"></canvas>
+  <div id="dateCol">
+    <div id="heroText">17</div><div id="monthText">DEC 2026</div><div id="dayText">THURSDAY</div><div id="ampmText">P M</div>
+  </div>
+  <div id="sysHandle" class="drag-handle" style="border:1.5px solid #1ae6a8;background:rgba(26,230,168,0.08);border-radius:50%;"><div class="drag-pill" style="top:6px;left:50%;transform:translateX(-50%);color:#1ae6a8;border:1px solid #1ae6a8;">✥ SENSORS</div></div>
+  <div id="ringHandle" class="drag-handle" style="border:1.5px solid #40b8ff;background:rgba(64,184,255,0.08);border-radius:50%;"><div class="drag-pill" style="bottom:6px;left:50%;transform:translateX(-50%);color:#40b8ff;border:1px solid #40b8ff;">✥ CLOCK RINGS</div></div>
+  <div id="dateHandle" class="drag-handle" style="border:1.5px solid #ffc733;background:rgba(255,199,51,0.1);border-radius:10px;"><div class="drag-pill" style="top:-10px;right:4px;color:#ffc733;border:1px solid #ffc733;">✥ DATE</div></div>
+  <button id="donePill">✓ DONE EDITING</button>
+  <div id="tooltip"></div>
+  <div id="ctrlBar">
+    <button class="mini-btn" id="btnDrag">✥ Layout</button>
+    <button class="mini-btn" id="btnMode">⏱ Pomodoro</button>
+    <button class="mini-btn" id="btnCfg">⚙ Settings</button>
+  </div>
+  <div id="settingsDrawer">
+    <h3>Kronos Pro v3.1 <button class="mini-btn" id="btnCloseCfg">✕</button></h3>
+    <label class="chk"><input type="checkbox" id="cHourRing"> Triple-Ring Mode</label>
+    <label class="chk"><input type="checkbox" id="c24h"> 24-Hour Format</label>
+    <label class="chk"><input type="checkbox" id="cDrag"> Drag & Scroll-Resize Mode</label>
+    <div class="row"><label>Dial Style</label><select id="cRingStyle"><option value="kronos">Original Kronos</option><option value="vernier">Classic Vernier</option><option value="dots">Minimalist Dots</option><option value="swiss">Swiss Railway</option><option value="arc">Solid Arc</option></select></div>
+    <div class="row"><label>Clock Diameter <span id="vRingDia"></span></label><input type="range" id="cRingDia" min="0.15" max="0.48" step="0.01"></div>
+    <div class="row"><label>Sensor Diameter <span id="vSysDia"></span></label><input type="range" id="cSysDia" min="0.15" max="0.52" step="0.01"></div>
+    <div class="row"><label>Clock Spacing <span id="vRingGap"></span></label><input type="range" id="cRingGap" min="12" max="70" step="1"></div>
+    <div class="row"><label>Sensor Spacing <span id="vSysGap"></span></label><input type="range" id="cSysGap" min="6" max="36" step="1"></div>
+    <div class="row"><label>Clock Arc <span id="vRingArc"></span></label><input type="range" id="cRingArc" min="30" max="360" step="2"></div>
+    <div class="row"><label>Sensor Arc <span id="vSysArc"></span></label><input type="range" id="cSysArc" min="30" max="360" step="2"></div>
+    <div class="row"><label>Rotation Angle <span id="vFocusAng"></span></label><input type="range" id="cFocusAng" min="0" max="355" step="5"></div>
+    <div class="row"><label>Hero Digit Size <span id="vHourSize"></span></label><input type="range" id="cHourSize" min="0.40" max="2.00" step="0.05"></div>
+    <div class="row"><label>Date Text Size <span id="vDateSize"></span></label><input type="range" id="cDateSize" min="0.50" max="2.00" step="0.05"></div>
+    <button class="mini-btn" id="btnResetLayout" style="width:100%;margin-top:6px;">Reset Layout</button>
+  </div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
